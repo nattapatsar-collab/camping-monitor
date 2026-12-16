@@ -729,6 +729,12 @@
             border: 1px solid rgba(255, 149, 0, 0.2);
         }
 
+        .badge-type-service {
+            background-color: rgba(6, 182, 212, 0.12);
+            color: #0891b2;
+            border: 1px solid rgba(6, 182, 212, 0.25);
+        }
+
         .action-cell {
             display: flex;
             gap: 8px;
@@ -1782,6 +1788,7 @@
                 <option value="ค่าวัสดุ/อุปกรณ์">ค่าวัสดุ/อุปกรณ์</option>
                 <option value="ค่าแรง">ค่าแรง</option>
                 <option value="ค่าขนส่ง">ค่าขนส่ง</option>
+                <option value="ค่าบริการ">ค่าบริการ</option>
             </select>
 
             <select class="filter-select" id="filterBudget">
@@ -1988,7 +1995,7 @@
                     <!-- Expense Type -->
                     <div class="form-group">
                         <label class="form-label" for="formType">Expense Type *</label>
-                        <input type="text" class="form-input" id="formType" required list="typeSuggestions" placeholder="พิมพ์ หรือเลือกประเภท เช่น ค่าวัสดุ/อุปกรณ์, ค่าแรง, ค่าธรรมเนียม">
+                        <input type="text" class="form-input" id="formType" required list="typeSuggestions" placeholder="พิมพ์ หรือเลือกประเภท เช่น ค่าวัสดุ/อุปกรณ์, ค่าแรง, ค่าบริการ, ค่าขนส่ง">
                         <datalist id="typeSuggestions"></datalist>
                     </div>
                 </div>
@@ -2813,7 +2820,7 @@
             const pics = getUnique('pic');
             const units = getUnique('unit');
 
-            const types = [...new Set([...['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง'], ...expenses.map(item => item.type).filter(Boolean)])].sort();
+            const types = [...new Set([...['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'], ...expenses.map(item => item.type).filter(Boolean)])].sort();
 
             fillDatalist('locationSuggestions', locations);
             fillDatalist('categorySuggestions', categories);
@@ -2951,6 +2958,7 @@
             const matPct = ((totalsByType['ค่าวัสดุ/อุปกรณ์'] || 0) / overallSum * 100).toFixed(0);
             const laborPct = ((totalsByType['ค่าแรง'] || 0) / overallSum * 100).toFixed(0);
             const shipPct = ((totalsByType['ค่าขนส่ง'] || 0) / overallSum * 100).toFixed(0);
+            const servicePct = ((totalsByType['ค่าบริการ'] || 0) / overallSum * 100).toFixed(0);
 
             let topType = 'Materials';
             let topVal = totalsByType['ค่าวัสดุ/อุปกรณ์'] || 0;
@@ -2960,11 +2968,16 @@
             }
             if ((totalsByType['ค่าขนส่ง'] || 0) > topVal) {
                 topType = 'Shipping Fee';
+                topVal = totalsByType['ค่าขนส่ง'] || 0;
+            }
+            if ((totalsByType['ค่าบริการ'] || 0) > topVal) {
+                topType = 'Service Fee';
+                topVal = totalsByType['ค่าบริการ'] || 0;
             }
 
             document.getElementById('kpiTopType').textContent = topType;
             document.getElementById('kpiMatPercent').textContent = `Mat: ${matPct}%`;
-            document.getElementById('kpiLaborPercent').textContent = `Labor: ${laborPct}% (Ship: ${shipPct}%)`;
+            document.getElementById('kpiLaborPercent').textContent = `Labor: ${laborPct}% | Ship: ${shipPct}% | Svc: ${servicePct}%`;
         }
 
         // Render standard data table with active page
@@ -3499,14 +3512,14 @@
                 return acc;
             }, {});
 
-            // Ensure all three types are present and ordered consistently
-            const typeKeys = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง'];
+            // Ensure all four types are present and ordered consistently
+            const typeKeys = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'];
             const typeValues = typeKeys.map(k => totalsByType[k] || 0);
 
             // Highlight selected type, fade non-selected
             const selectedType = document.getElementById('filterType').value;
             const typeColors = typeKeys.map((t, idx) => {
-                const defaultColors = ['#10b981', '#8b5cf6', '#ef4444'];
+                const defaultColors = ['#10b981', '#8b5cf6', '#ef4444', '#06b6d4'];
                 const color = defaultColors[idx];
                 if (!selectedType) return color;
                 return t === selectedType ? color : (isLight ? 'rgba(148, 163, 184, 0.2)' : 'rgba(71, 85, 105, 0.15)');
@@ -3622,8 +3635,10 @@
             let typeVal = '';
             if (topTypeText.toLowerCase().includes('labor') || topTypeText.includes('แรง')) {
                 typeVal = 'ค่าแรง';
-            } else if (topTypeText.toLowerCase().includes('trans') || topTypeText.includes('ขนส่ง')) {
+            } else if (topTypeText.toLowerCase().includes('trans') || topTypeText.toLowerCase().includes('ship') || topTypeText.includes('ขนส่ง')) {
                 typeVal = 'ค่าขนส่ง';
+            } else if (topTypeText.toLowerCase().includes('service') || topTypeText.includes('บริการ')) {
+                typeVal = 'ค่าบริการ';
             } else if (topTypeText.toLowerCase().includes('mat') || topTypeText.includes('วัสดุ')) {
                 typeVal = 'ค่าวัสดุ/อุปกรณ์';
             }
@@ -3710,6 +3725,8 @@
                 typeBadge = `<span class="badge badge-type-labor">ค่าแรง</span>`;
             } else if (item.type === 'ค่าขนส่ง') {
                 typeBadge = `<span class="badge badge-type-trans">ค่าขนส่ง</span>`;
+            } else if (item.type === 'ค่าบริการ') {
+                typeBadge = `<span class="badge badge-type-service">ค่าบริการ</span>`;
             } else if (item.type === 'ค่าวัสดุ/อุปกรณ์' || item.type === 'ค่าวัสดุ') {
                 typeBadge = `<span class="badge badge-type-mat">ค่าวัสดุ</span>`;
             } else {
@@ -4082,7 +4099,7 @@
                 const finalLocs = locations.length ? locations : ['ออฟฟิศ', 'ห้องน้ำ', 'ทางเข้า', 'คอกไก่ & ที่ทานข้าว'];
                 const finalCats = categories.length ? categories : ['งานฉาบผนัง', 'งานหลังคา', 'งานเทพื้น'];
                 const finalPics = pics.length ? pics : ['79 วัสดุก่อสร้าง', 'TP วัสดุ'];
-                const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง'];
+                const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'];
                 const finalBudgets = ['Bonus', 'Dad'];
 
                 const headers = [
@@ -4098,7 +4115,7 @@
                         'หน่วยนับ (Unit) *', 
                         'ราคาต่อหน่วย (Price/Unit) *', 
                         'รวมเป็นเงินทั้งสิ้น (Total)',
-                        'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง) *', 
+                        'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
                         'งบประมาณ (Budget: Bonus/Dad) *', 
                         'เลขที่ใบเสร็จ (Inv No.)'
                     ],
@@ -4168,7 +4185,7 @@
                     },
                     {
                         sqref: 'L2:L1000', // Type is column L
-                        formulae: [`Lists!\$D\$2:\$D\$4`],
+                        formulae: [`Lists!\$D\$2:\$D\$${finalTypes.length + 1}`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false
@@ -4321,6 +4338,8 @@
                                 typeVal = 'ค่าแรง';
                             } else if (typeVal.includes('ขนส่ง') || typeVal.toLowerCase().includes('trans') || typeVal.toLowerCase().includes('ship')) {
                                 typeVal = 'ค่าขนส่ง';
+                            } else if (typeVal.includes('บริการ') || typeVal.toLowerCase().includes('service')) {
+                                typeVal = 'ค่าบริการ';
                             } else {
                                 typeVal = 'ค่าวัสดุ/อุปกรณ์';
                             }
@@ -4658,7 +4677,7 @@
                 const finalLocs = locations.length ? locations : ['ออฟฟิศ', 'ห้องน้ำ', 'ทางเข้า', 'คอกไก่ & ที่ทานข้าว'];
                 const finalCats = categories.length ? categories : ['งานฉาบผนัง', 'งานหลังคา', 'งานเทพื้น'];
                 const finalPics = pics.length ? pics : ['79 วัสดุก่อสร้าง', 'TP วัสดุ'];
-                const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง'];
+                const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'];
                 const finalBudgets = ['Bonus', 'Dad'];
 
                 const headers = [
@@ -4674,7 +4693,7 @@
                         'หน่วยนับ (Unit) *', 
                         'ราคาต่อหน่วย (Price/Unit) *', 
                         'รวมเป็นเงินทั้งสิ้น (Total)',
-                        'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง) *', 
+                        'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
                         'งบประมาณ (Budget: Bonus/Dad) *', 
                         'เลขที่ใบเสร็จ (Inv No.)'
                     ]
@@ -4767,7 +4786,7 @@
                     },
                     {
                         sqref: `L2:L${headers.length + 100}`,
-                        formulae: [`Lists!\$D\$2:\$D\$4`],
+                        formulae: [`Lists!\$D\$2:\$D\$${finalTypes.length + 1}`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false
