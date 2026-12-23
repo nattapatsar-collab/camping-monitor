@@ -2157,8 +2157,12 @@
                         <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">แก้ไขรายการเดิม (ID ตรงกัน)</div>
                         <div id="previewUpdateCount" style="font-size: 20px; font-weight: 700; color: #ff9500; margin-top: 2px;">0 รายการ</div>
                     </div>
+                    <div style="background: rgba(255, 59, 48, 0.08); border: 1px solid rgba(255, 59, 48, 0.25); border-radius: 10px; padding: 10px 14px; flex: 1; min-width: 140px;">
+                        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">ลบรายการ (DELETE)</div>
+                        <div id="previewDeleteCount" style="font-size: 20px; font-weight: 700; color: #ff3b30; margin-top: 2px;">0 รายการ</div>
+                    </div>
                     <div style="background: rgba(175, 82, 222, 0.08); border: 1px solid rgba(175, 82, 222, 0.2); border-radius: 10px; padding: 10px 14px; flex: 1; min-width: 140px;">
-                        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">ยอดเงินรวมทั้งสิ้น</div>
+                        <div style="font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">ยอดเงินรวมนำเข้า</div>
                         <div id="previewTotalAmount" style="font-size: 20px; font-weight: 700; color: var(--bonus); margin-top: 2px;">฿0.00</div>
                     </div>
                 </div>
@@ -2188,7 +2192,7 @@
 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
                     <div style="font-size: 12px; color: var(--text-muted);">
-                        💡 รายการที่มี ID ตรงกับในฐานข้อมูลจะถูก <b style="color: #ff9500;">แก้ไขทับรายการเดิม</b> ส่วนรายการที่ไม่มี ID หรือเป็น ID ใหม่จะถูก <b style="color: #34c759;">เพิ่มใหม่</b>
+                        💡 ID ตรงกัน = <b style="color: #ff9500;">แก้ไขเดิม</b> | ไม่มี/ID ใหม่ = <b style="color: #34c759;">เพิ่มใหม่</b> | ช่อง Action เป็น DELETE = <b style="color: #ff3b30;">ลบรายการ</b>
                     </div>
                     <div style="display: flex; gap: 10px;">
                         <button class="btn btn-secondary" onclick="closeExcelPreviewModal()">ยกเลิก (Cancel)</button>
@@ -2449,6 +2453,10 @@
                         expenses.unshift(expense);
                     } else if (action === "batch-create" && Array.isArray(dataOverride)) {
                         for (const item of dataOverride) {
+                            if (item._delete === true) {
+                                expenses = expenses.filter(x => x.id !== item.id);
+                                continue;
+                            }
                             const idx = expenses.findIndex(x => x.id === item.id);
                             if (idx !== -1) {
                                 expenses[idx] = item;
@@ -4117,7 +4125,8 @@
                         'รวมเป็นเงินทั้งสิ้น (Total)',
                         'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
                         'งบประมาณ (Budget: Bonus/Dad) *', 
-                        'เลขที่ใบเสร็จ (Inv No.)'
+                        'เลขที่ใบเสร็จ (Inv No.)',
+                        'คำสั่ง (Action: เว้นว่าง=บันทึก, DELETE=ลบ)'
                     ],
                     [
                         '', // ID blank
@@ -4133,7 +4142,8 @@
                         { t: 'n', f: 'H2*J2', v: 2350.00, z: '#,##0.00' },
                         'ค่าวัสดุ/อุปกรณ์', 
                         'Dad', 
-                        'IV-001'
+                        'IV-001',
+                        '' // Action blank = add/update
                     ]
                 ];
 
@@ -4141,17 +4151,19 @@
                 const ws = XLSX.utils.aoa_to_sheet(headers);
 
                 // Build Lists sheet
+                const finalActions = ['DELETE'];
                 const listsData = [
-                    ["Locations", "Categories", "PICs", "Types", "Budgets"]
+                    ["Locations", "Categories", "PICs", "Types", "Budgets", "Actions"]
                 ];
-                const maxLen = Math.max(finalLocs.length, finalCats.length, finalPics.length, finalTypes.length, finalBudgets.length);
+                const maxLen = Math.max(finalLocs.length, finalCats.length, finalPics.length, finalTypes.length, finalBudgets.length, finalActions.length);
                 for (let idx = 0; idx < maxLen; idx++) {
                     listsData.push([
                         finalLocs[idx] || "",
                         finalCats[idx] || "",
                         finalPics[idx] || "",
                         finalTypes[idx] || "",
-                        finalBudgets[idx] || ""
+                        finalBudgets[idx] || "",
+                        finalActions[idx] || ""
                     ]);
                 }
                 const wsLists = XLSX.utils.aoa_to_sheet(listsData);
@@ -4193,6 +4205,13 @@
                     {
                         sqref: 'M2:M1000', // Budget is column M
                         formulae: [`Lists!\$E\$2:\$E\$3`],
+                        type: 'list',
+                        showDropDown: true,
+                        showErrorMessage: false
+                    },
+                    {
+                        sqref: 'O2:O1000', // Action is column O
+                        formulae: [`Lists!\$F\$2:\$F\$2`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false
@@ -4291,13 +4310,16 @@
                              priceUnit: findColIndex(['ราคาต่อหน่วย', 'ราคา', 'price_unit', 'price/unit', 'rate'], ['รวม', 'total']),
                              type: findColIndex(['ประเภท', 'type']),
                              budget: findColIndex(['งบประมาณ', 'งบ', 'budget']),
-                             invNo: findColIndex(['เลขใบเสร็จ', 'เลขที่ใบเสร็จ', 'inv', 'invoice', 'inv_no'])
+                             invNo: findColIndex(['เลขใบเสร็จ', 'เลขที่ใบเสร็จ', 'inv', 'invoice', 'inv_no']),
+                             action: findColIndex(['คำสั่ง', 'action', 'ลบ', 'delete'])
                          };
 
                         // Verify required fields
                         if (colIdx.item === -1 || colIdx.date === -1) {
-                            showToast("ไฟล์ Excel ต้องมีคอลัมน์ รายการ (Item) และ วันที่ (Date)", "error");
-                            return;
+                            if (colIdx.id === -1 || colIdx.action === -1) {
+                                showToast("ไฟล์ Excel ต้องมีคอลัมน์ รายการ (Item) และ วันที่ (Date)", "error");
+                                return;
+                            }
                         }
 
                         // Generate sequential ID starting from max Axxx series
@@ -4312,10 +4334,38 @@
                         
                         for (let i = 0; i < dataRows.length; i++) {
                             const row = dataRows[i];
-                            // Skip empty rows
-                            if (!row || row.length === 0 || !row[colIdx.item]) continue;
+                            if (!row || row.length === 0) continue;
+
+                            const actionRaw = colIdx.action !== -1 ? (row[colIdx.action] || '').toString().trim().toLowerCase() : '';
+                            const isDeleteAction = ['delete', 'del', 'ลบ', 'remove'].includes(actionRaw);
 
                             let idVal = colIdx.id !== -1 ? (row[colIdx.id] || '').toString().trim() : '';
+
+                            // Skip empty rows (unless it is a DELETE action with an ID)
+                            if (!isDeleteAction && !row[colIdx.item]) continue;
+                            if (isDeleteAction && !idVal) {
+                                showToast(`แถวที่ ${i + 2}: ระบุคำสั่งลบ (DELETE) แต่ไม่ได้ใส่รหัสรายการ (ID)`, "error");
+                                return;
+                            }
+
+                            if (isDeleteAction) {
+                                if (uploadedIds.has(idVal)) {
+                                    showToast(`พบรหัสรายการซ้ำในไฟล์ Excel: ${idVal}`, "error");
+                                    return;
+                                }
+                                const existingItem = expenses.find(x => x.id === idVal);
+                                if (!existingItem) {
+                                    showToast(`ไม่พบรหัสรายการ "${idVal}" ในระบบสำหรับลบ`, "error");
+                                    return;
+                                }
+                                uploadedIds.add(idVal);
+                                parsedExpenses.push({
+                                    ...existingItem,
+                                    _delete: true
+                                });
+                                continue;
+                            }
+
                             const itemVal = row[colIdx.item];
                             const descVal = colIdx.description !== -1 ? row[colIdx.description] : '';
                             const dateRaw = colIdx.date !== -1 ? row[colIdx.date] : '';
@@ -4420,6 +4470,7 @@
             const totalCountEl = document.getElementById('previewTotalCount');
             const newCountEl = document.getElementById('previewNewCount');
             const updateCountEl = document.getElementById('previewUpdateCount');
+            const deleteCountEl = document.getElementById('previewDeleteCount');
             const totalAmountEl = document.getElementById('previewTotalAmount');
             const confirmBtn = document.getElementById('confirmExcelImportBtn');
 
@@ -4427,36 +4478,48 @@
 
             let newCount = 0;
             let updateCount = 0;
+            let deleteCount = 0;
             let totalAmount = 0;
 
             const rowsHtml = items.map(item => {
+                const isDelete = item._delete === true;
                 const isExisting = expenses.some(e => e.id === item.id);
-                if (isExisting) {
+                if (isDelete) {
+                    deleteCount++;
+                } else if (isExisting) {
                     updateCount++;
+                    totalAmount += (item.total || 0);
                 } else {
                     newCount++;
+                    totalAmount += (item.total || 0);
                 }
-                totalAmount += (item.total || 0);
 
-                const statusBadge = isExisting
-                    ? `<span style="background: rgba(255, 149, 0, 0.15); color: #ff9500; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✏️ แก้ไขเดิม</span>`
-                    : `<span style="background: rgba(52, 199, 89, 0.15); color: #34c759; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✨ เพิ่มใหม่</span>`;
+                const statusBadge = isDelete
+                    ? `<span style="background: rgba(255, 59, 48, 0.15); color: #ff3b30; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">🗑️ ลบรายการ</span>`
+                    : isExisting
+                        ? `<span style="background: rgba(255, 149, 0, 0.15); color: #ff9500; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✏️ แก้ไขเดิม</span>`
+                        : `<span style="background: rgba(52, 199, 89, 0.15); color: #34c759; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✨ เพิ่มใหม่</span>`;
 
                 const budgetBadge = item.budget === 'Dad'
                     ? `<span style="background: var(--dad-glow); color: var(--dad); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Dad</span>`
                     : `<span style="background: var(--bonus-glow); color: var(--bonus); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Bonus</span>`;
 
+                const rowStyle = isDelete
+                    ? `border-bottom: 1px solid var(--panel-border); background: rgba(255, 59, 48, 0.05); opacity: 0.85;`
+                    : `border-bottom: 1px solid var(--panel-border);`;
+                const textDeco = isDelete ? `text-decoration: line-through; color: #ff3b30;` : ``;
+
                 return `
-                    <tr style="border-bottom: 1px solid var(--panel-border);">
+                    <tr style="${rowStyle}">
                         <td style="padding: 8px 10px;">${statusBadge}</td>
-                        <td style="padding: 8px 10px; font-weight: 600; font-family: var(--font-display); color: var(--primary);">${item.id}</td>
+                        <td style="padding: 8px 10px; font-weight: 600; font-family: var(--font-display); color: ${isDelete ? '#ff3b30' : 'var(--primary)'}; ${textDeco}">${item.id}</td>
                         <td style="padding: 8px 10px; white-space: nowrap;">${item.date || '-'}</td>
-                        <td style="padding: 8px 10px; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.item || ''}">${item.item || ''}</td>
+                        <td style="padding: 8px 10px; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; ${textDeco}" title="${item.item || ''}">${item.item || ''}</td>
                         <td style="padding: 8px 10px; white-space: nowrap;">${item.location || '-'}</td>
                         <td style="padding: 8px 10px; white-space: nowrap;">${item.pic || '-'}</td>
                         <td style="padding: 8px 10px; text-align: right; white-space: nowrap;">${item.number || 0} ${item.unit || ''}</td>
                         <td style="padding: 8px 10px; text-align: right; white-space: nowrap;">฿${Number(item.priceUnit || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-                        <td style="padding: 8px 10px; text-align: right; font-weight: 700; white-space: nowrap;">฿${Number(item.total || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+                        <td style="padding: 8px 10px; text-align: right; font-weight: 700; white-space: nowrap; ${textDeco}">฿${Number(item.total || 0).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
                         <td style="padding: 8px 10px; text-align: center;">${budgetBadge}</td>
                     </tr>
                 `;
@@ -4466,6 +4529,7 @@
             if (totalCountEl) totalCountEl.textContent = `${items.length} รายการ`;
             if (newCountEl) newCountEl.textContent = `${newCount} รายการ`;
             if (updateCountEl) updateCountEl.textContent = `${updateCount} รายการ`;
+            if (deleteCountEl) deleteCountEl.textContent = `${deleteCount} รายการ`;
             if (totalAmountEl) totalAmountEl.textContent = '฿' + Number(totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 });
 
             if (confirmBtn) {
@@ -4695,7 +4759,8 @@
                         'รวมเป็นเงินทั้งสิ้น (Total)',
                         'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
                         'งบประมาณ (Budget: Bonus/Dad) *', 
-                        'เลขที่ใบเสร็จ (Inv No.)'
+                        'เลขที่ใบเสร็จ (Inv No.)',
+                        'คำสั่ง (Action: เว้นว่าง=บันทึก, DELETE=ลบ)'
                     ]
                 ];
 
@@ -4719,7 +4784,8 @@
                         { t: 'n', f: `H${rowNum}*J${rowNum}`, v: rowTotal, z: '#,##0.00' },
                         item.type || '',
                         item.budget || '',
-                        item.invNo || ''
+                        item.invNo || '',
+                        '' // Action blank = add/update
                     ]);
                 });
 
@@ -4739,21 +4805,24 @@
                     { wch: 18 }, // Total
                     { wch: 18 }, // Type
                     { wch: 12 }, // Budget
-                    { wch: 22 }  // Inv No.
+                    { wch: 22 }, // Inv No.
+                    { wch: 22 }  // Action
                 ];
 
                 // Build Lists sheet for dropdowns
+                const finalActions = ['DELETE'];
                 const listsData = [
-                    ["Locations", "Categories", "PICs", "Types", "Budgets"]
+                    ["Locations", "Categories", "PICs", "Types", "Budgets", "Actions"]
                 ];
-                const maxLen = Math.max(finalLocs.length, finalCats.length, finalPics.length, finalTypes.length, finalBudgets.length);
+                const maxLen = Math.max(finalLocs.length, finalCats.length, finalPics.length, finalTypes.length, finalBudgets.length, finalActions.length);
                 for (let idx = 0; idx < maxLen; idx++) {
                     listsData.push([
                         finalLocs[idx] || "",
                         finalCats[idx] || "",
                         finalPics[idx] || "",
                         finalTypes[idx] || "",
-                        finalBudgets[idx] || ""
+                        finalBudgets[idx] || "",
+                        finalActions[idx] || ""
                     ]);
                 }
                 const wsLists = XLSX.utils.aoa_to_sheet(listsData);
@@ -4794,6 +4863,13 @@
                     {
                         sqref: `M2:M${headers.length + 100}`,
                         formulae: [`Lists!\$E\$2:\$E\$3`],
+                        type: 'list',
+                        showDropDown: true,
+                        showErrorMessage: false
+                    },
+                    {
+                        sqref: `O2:O${headers.length + 100}`,
+                        formulae: [`Lists!\$F\$2:\$F\$2`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false

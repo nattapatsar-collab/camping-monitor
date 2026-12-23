@@ -160,6 +160,14 @@ export async function onRequestPost(context) {
 
             const statements = [];
             for (const item of expenses) {
+                if (item._delete === true || item._action === "delete") {
+                    if (item.id) {
+                        statements.push(
+                            db.prepare("DELETE FROM expenses WHERE id = ?").bind(item.id)
+                        );
+                    }
+                    continue;
+                }
                 statements.push(
                     db.prepare(
                         `INSERT INTO expenses (id, item, description, location, category, pic, number, unit, priceUnit, total, invNo, date, type, budget) 
