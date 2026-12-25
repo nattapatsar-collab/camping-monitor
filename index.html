@@ -27,6 +27,8 @@
             --bonus-glow: rgba(175, 82, 222, 0.12);
             --dad: #34c759; /* Apple System Green for Dad */
             --dad-glow: rgba(52, 199, 89, 0.12);
+            --mom: #ff2d55; /* Apple System Pink for Mom */
+            --mom-glow: rgba(255, 45, 85, 0.12);
             --danger: #ff3b30; /* Apple System Red */
             --danger-glow: rgba(255, 59, 48, 0.12);
             --text-main: #1d1d1f;
@@ -49,6 +51,8 @@
             --bonus-glow: rgba(191, 90, 242, 0.2);
             --dad: #30d158; /* Apple Dark Green */
             --dad-glow: rgba(48, 209, 88, 0.2);
+            --mom: #ff375f; /* Apple Dark Pink */
+            --mom-glow: rgba(255, 55, 95, 0.2);
             --danger: #ff453a;
             --danger-glow: rgba(255, 69, 58, 0.2);
             --text-main: #f5f5f7;
@@ -277,6 +281,10 @@
 
         .kpi-card.dad-card::before {
             background: var(--dad);
+        }
+
+        .kpi-card.mom-card::before {
+            background: var(--mom);
         }
 
         .kpi-card.metric-card::before {
@@ -709,6 +717,12 @@
             background-color: var(--dad-glow);
             color: var(--dad);
             border: 1px solid rgba(52, 199, 89, 0.2);
+        }
+
+        .badge-budget-mom {
+            background-color: var(--mom-glow);
+            color: var(--mom);
+            border: 1px solid rgba(255, 45, 85, 0.2);
         }
 
         .badge-type-mat {
@@ -1608,6 +1622,22 @@
             </div>
         </div>
 
+        <!-- Mom Budget -->
+        <div class="glass-panel kpi-card mom-card" onclick="filterByBudgetKpi('Mom')" style="cursor: pointer;">
+            <div class="kpi-title">
+                <span>Mom Budget <button class="preset-btn" onclick="event.stopPropagation(); openQuickBudgetModal('Mom')" style="padding: 1px 6px; font-size: 10px; margin-left: 4px;" title="ปรับวงเงินงบแม่">⚙️ ปรับงบ</button></span>
+                <span class="percentage-badge" id="kpiMomPercentBadge" style="background-color: var(--mom-glow); color: var(--mom);">0%</span>
+            </div>
+            <div class="kpi-value" id="kpiMomSpent">฿0.00</div>
+            <div class="kpi-progress-bar">
+                <div class="kpi-progress-fill" id="kpiMomProgressFill" style="width: 0%; background-color: var(--mom);"></div>
+            </div>
+            <div class="kpi-subtext">
+                <span id="kpiMomLimitLabel">Limit: ฿1,200,000.00</span>
+                <span id="kpiMomRemaining">Rem: ฿1,200,000.00</span>
+            </div>
+        </div>
+
         <!-- Dad Budget -->
         <div class="glass-panel kpi-card dad-card" onclick="filterByBudgetKpi('Dad')" style="cursor: pointer;">
             <div class="kpi-title">
@@ -1619,24 +1649,24 @@
                 <div class="kpi-progress-fill" id="kpiDadProgressFill" style="width: 0%; background-color: var(--dad);"></div>
             </div>
             <div class="kpi-subtext">
-                <span id="kpiDadLimitLabel">Limit: ฿100,000.00</span>
-                <span id="kpiDadRemaining">Rem: ฿100,000.00</span>
+                <span id="kpiDadLimitLabel">Limit: ฿200,000.00</span>
+                <span id="kpiDadRemaining">Rem: ฿200,000.00</span>
             </div>
         </div>
 
-        <!-- Bonus Budget -->
+        <!-- Bonus Budget (Overflow > 1.4M) -->
         <div class="glass-panel kpi-card bonus-card" onclick="filterByBudgetKpi('Bonus')" style="cursor: pointer;">
             <div class="kpi-title">
-                <span>Bonus Budget <button class="preset-btn" onclick="event.stopPropagation(); openQuickBudgetModal('Bonus')" style="padding: 1px 6px; font-size: 10px; margin-left: 4px;" title="ปรับเพิ่มวงเงินงบประมาณรายเดือน">⚙️ ปรับงบ</button></span>
-                <span class="percentage-badge" id="kpiBonusPercentBadge" style="background-color: var(--bonus-glow); color: var(--bonus);">0%</span>
+                <span>Bonus Budget <span style="font-size: 10px; color: var(--text-muted); font-weight: 500;">(เกิน 1.4M)</span> <button class="preset-btn" onclick="event.stopPropagation(); openQuickBudgetModal('Bonus')" style="padding: 1px 6px; font-size: 10px; margin-left: 4px;" title="ปรับเพิ่มวงเงินงบโบนัส">⚙️ ปรับงบ</button></span>
+                <span class="percentage-badge" id="kpiBonusPercentBadge" style="background-color: var(--bonus-glow); color: var(--bonus);">Auto</span>
             </div>
             <div class="kpi-value" id="kpiBonusSpent">฿0.00</div>
             <div class="kpi-progress-bar">
                 <div class="kpi-progress-fill" id="kpiBonusProgressFill" style="width: 0%; background-color: var(--bonus);"></div>
             </div>
             <div class="kpi-subtext">
-                <span id="kpiBonusLimitLabel">Limit: ฿500,000.00</span>
-                <span id="kpiBonusRemaining">Rem: ฿500,000.00</span>
+                <span id="kpiBonusLimitLabel">Base Cap: ฿1,400,000.00</span>
+                <span id="kpiBonusRemaining">ยังไม่เกินงบหลัก</span>
             </div>
         </div>
 
@@ -1720,15 +1750,21 @@
                     💰 ตั้งค่างบประมาณรวมทั้งหมด (Overall Budgets Settings)
                 </h4>
                 <div style="display: flex; flex-wrap: wrap; gap: 16px;">
-                    <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 6px;">
+                        <label style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">
+                            🩷 งบแม่รวม (Mom Budget Limit) (฿)
+                        </label>
+                        <input type="number" id="inputOverallMomLimit" class="form-input" style="padding: 8px 12px;" min="0" step="any">
+                    </div>
+                    <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 6px;">
                         <label style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">
                             🟡 งบพ่อรวม (Dad Budget Limit) (฿)
                         </label>
                         <input type="number" id="inputOverallDadLimit" class="form-input" style="padding: 8px 12px;" min="0" step="any">
                     </div>
-                    <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 6px;">
                         <label style="font-size: 11px; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">
-                            🔵 งบโบนัสรวม (Bonus Budget Limit) (฿)
+                            🔵 งบโบนัสรวม (Bonus Limit / เกิน 1.4M) (฿)
                         </label>
                         <input type="number" id="inputOverallBonusLimit" class="form-input" style="padding: 8px 12px;" min="0" step="any">
                     </div>
@@ -1793,8 +1829,9 @@
 
             <select class="filter-select" id="filterBudget">
                 <option value="">All Budgets</option>
-                <option value="Bonus">Bonus</option>
-                <option value="Dad">Dad</option>
+                <option value="Mom">Mom (งบแม่)</option>
+                <option value="Dad">Dad (งบพ่อ)</option>
+                <option value="Bonus">Bonus (โบนัส)</option>
             </select>
 
             <!-- Date picker limits -->
@@ -1962,9 +1999,13 @@
                     <div class="form-group">
                         <label class="form-label" for="formBudget">Budget Source *</label>
                         <select class="form-input" id="formBudget" required>
-                            <option value="Bonus">Bonus</option>
-                            <option value="Dad">Dad</option>
+                            <option value="Mom">Mom (งบแม่)</option>
+                            <option value="Dad">Dad (งบพ่อ)</option>
+                            <option value="Bonus">Bonus (งบโบนัส - เกิน 1.4M)</option>
                         </select>
+                        <div id="autoBonusNotice" style="display: none; font-size: 11px; color: var(--bonus); font-weight: 600; margin-top: 4px;">
+                            ⚡ ยอดรวมเกิน ฿1,400,000 แล้ว — ปรับเป็นงบ Bonus อัตโนมัติ
+                        </div>
                     </div>
 
                     <!-- Quantity -->
@@ -2230,11 +2271,35 @@
         // Register the Chart.js Datalabels plugin globally
         Chart.register(ChartDataLabels);
 
-        // Limits constant
+        // Limits constant (Mom: 1,200,000 + Dad: 200,000 = 1,400,000; over 1,400,000 goes to Bonus)
         let BUDGET_LIMITS = {
-            Dad: 100000.00,
-            Bonus: 500000.00
+            Mom: 1200000.00,
+            Dad: 200000.00,
+            Bonus: 0.00
         };
+
+        // Helper to compute budget allocation based on 1.4M combined parent cap
+        function getBudgetAllocation(expenseList = expenses) {
+            const totalSpent = expenseList.reduce((sum, i) => sum + (i.total || 0), 0);
+            const dadRaw = expenseList.filter(i => i.budget === 'Dad').reduce((sum, i) => sum + (i.total || 0), 0);
+            const parentCap = (BUDGET_LIMITS.Mom || 1200000) + (BUDGET_LIMITS.Dad || 200000);
+
+            let dadSpent = dadRaw;
+            let momSpent = 0;
+            let bonusSpent = 0;
+
+            if (totalSpent > parentCap) {
+                bonusSpent = totalSpent - parentCap;
+                dadSpent = Math.min(dadRaw, BUDGET_LIMITS.Dad);
+                momSpent = Math.max(0, parentCap - dadSpent);
+            } else {
+                dadSpent = dadRaw;
+                momSpent = Math.max(0, totalSpent - dadRaw);
+                bonusSpent = 0;
+            }
+
+            return { totalSpent, parentCap, momSpent, dadSpent, bonusSpent, dadRaw };
+        }
 
         // Active State
         let expenses = [];
@@ -2321,15 +2386,17 @@
         function applyLoadedBudgets() {
             const overall = locationBudgets.find(b => b.location === '__overall__');
             if (overall) {
-                BUDGET_LIMITS.Dad = parseFloat(overall.dad_budget) || 100000.00;
-                let bVal = parseFloat(overall.bonus_budget);
-                if (isNaN(bVal) || bVal <= 0) {
-                    bVal = 500000.00;
-                }
-                BUDGET_LIMITS.Bonus = bVal;
+                const mVal = parseFloat(overall.mom_budget);
+                BUDGET_LIMITS.Mom = (!isNaN(mVal) && mVal > 0) ? mVal : 1200000.00;
+                const dVal = parseFloat(overall.dad_budget);
+                // If old default 100000 was never updated to 200000 and mom_budget is new, ensure default 200000 unless explicitly set
+                BUDGET_LIMITS.Dad = (!isNaN(dVal) && dVal > 0) ? (overall.mom_budget !== undefined ? dVal : 200000.00) : 200000.00;
+                const bVal = parseFloat(overall.bonus_budget);
+                BUDGET_LIMITS.Bonus = (!isNaN(bVal) && bVal >= 0 && overall.mom_budget !== undefined) ? bVal : 0.00;
             } else {
-                BUDGET_LIMITS.Dad = 100000.00;
-                BUDGET_LIMITS.Bonus = 500000.00;
+                BUDGET_LIMITS.Mom = 1200000.00;
+                BUDGET_LIMITS.Dad = 200000.00;
+                BUDGET_LIMITS.Bonus = 0.00;
             }
         }
 
@@ -2520,8 +2587,10 @@
             if (!body) return;
 
             // Populate overall budgets inputs
+            const overallMomInput = document.getElementById('inputOverallMomLimit');
             const overallDadInput = document.getElementById('inputOverallDadLimit');
             const overallBonusInput = document.getElementById('inputOverallBonusLimit');
+            if (overallMomInput) overallMomInput.value = BUDGET_LIMITS.Mom;
             if (overallDadInput) overallDadInput.value = BUDGET_LIMITS.Dad;
             if (overallBonusInput) overallBonusInput.value = BUDGET_LIMITS.Bonus;
 
@@ -2617,17 +2686,21 @@
             const budgetsToSave = [];
             
             // Gather overall limits
+            const momEl = document.getElementById('inputOverallMomLimit');
             const dadEl = document.getElementById('inputOverallDadLimit');
             const bonusEl = document.getElementById('inputOverallBonusLimit');
 
+            const overallMomVal = momEl ? parseFloat(momEl.value) : 0;
             const overallDadVal = dadEl ? parseFloat(dadEl.value) : 0;
             const overallBonusVal = bonusEl ? parseFloat(bonusEl.value) : 0;
             
+            if (overallMomVal > 0) BUDGET_LIMITS.Mom = overallMomVal;
             if (overallDadVal > 0) BUDGET_LIMITS.Dad = overallDadVal;
-            if (overallBonusVal > 0) BUDGET_LIMITS.Bonus = overallBonusVal;
+            if (!isNaN(overallBonusVal) && overallBonusVal >= 0) BUDGET_LIMITS.Bonus = overallBonusVal;
 
             budgetsToSave.push({
                 location: '__overall__',
+                mom_budget: BUDGET_LIMITS.Mom,
                 dad_budget: BUDGET_LIMITS.Dad,
                 bonus_budget: BUDGET_LIMITS.Bonus
             });
@@ -2635,11 +2708,13 @@
             // Update in-memory locationBudgets array
             let overallObj = locationBudgets.find(b => b.location === '__overall__');
             if (overallObj) {
+                overallObj.mom_budget = BUDGET_LIMITS.Mom;
                 overallObj.dad_budget = BUDGET_LIMITS.Dad;
                 overallObj.bonus_budget = BUDGET_LIMITS.Bonus;
             } else {
                 locationBudgets.push({
                     location: '__overall__',
+                    mom_budget: BUDGET_LIMITS.Mom,
                     dad_budget: BUDGET_LIMITS.Dad,
                     bonus_budget: BUDGET_LIMITS.Bonus
                 });
@@ -2691,8 +2766,8 @@
             const inputEl = document.getElementById('quickBudgetNewLimitInput');
             const modal = document.getElementById('quickBudgetModal');
 
-            const currentLimit = (target === 'Dad') ? BUDGET_LIMITS.Dad : BUDGET_LIMITS.Bonus;
-            const budgetNameThai = (target === 'Dad') ? 'งบพ่อ (Dad Budget)' : 'งบโบนัส (Bonus Budget)';
+            const currentLimit = (target === 'Mom') ? BUDGET_LIMITS.Mom : (target === 'Dad') ? BUDGET_LIMITS.Dad : BUDGET_LIMITS.Bonus;
+            const budgetNameThai = (target === 'Mom') ? 'งบแม่ (Mom Budget)' : (target === 'Dad') ? 'งบพ่อ (Dad Budget)' : 'งบโบนัส (Bonus Budget)';
 
             if (titleEl) titleEl.textContent = `⚙️ ปรับวงเงิน ${budgetNameThai}`;
             if (origEl) origEl.textContent = formatBaht(currentLimit);
@@ -2727,12 +2802,16 @@
             const inputEl = document.getElementById('quickBudgetNewLimitInput');
             const newLimit = parseFloat(inputEl.value);
 
-            if (isNaN(newLimit) || newLimit <= 0) {
+            if (isNaN(newLimit) || newLimit < 0) {
                 showToast("กรุณาระบุจำนวนเงินงบประมาณให้ถูกต้อง", "error");
                 return;
             }
 
-            if (activeQuickBudgetTarget === 'Dad') {
+            if (activeQuickBudgetTarget === 'Mom') {
+                BUDGET_LIMITS.Mom = newLimit;
+                const momInput = document.getElementById('inputOverallMomLimit');
+                if (momInput) momInput.value = newLimit;
+            } else if (activeQuickBudgetTarget === 'Dad') {
                 BUDGET_LIMITS.Dad = newLimit;
                 const dadInput = document.getElementById('inputOverallDadLimit');
                 if (dadInput) dadInput.value = newLimit;
@@ -2745,11 +2824,13 @@
             // Sync with locationBudgets in-memory array instantly
             let overallObj = locationBudgets.find(b => b.location === '__overall__');
             if (overallObj) {
+                overallObj.mom_budget = BUDGET_LIMITS.Mom;
                 overallObj.dad_budget = BUDGET_LIMITS.Dad;
                 overallObj.bonus_budget = BUDGET_LIMITS.Bonus;
             } else {
                 locationBudgets.push({
                     location: '__overall__',
+                    mom_budget: BUDGET_LIMITS.Mom,
                     dad_budget: BUDGET_LIMITS.Dad,
                     bonus_budget: BUDGET_LIMITS.Bonus
                 });
@@ -2917,18 +2998,41 @@
             document.getElementById('kpiItemCount').textContent = `${filteredExpenses.length} items logged`;
             document.getElementById('kpiAvgCost').textContent = `Avg: ${formatBaht(filteredExpenses.length ? (total / filteredExpenses.length) : 0)}`;
 
-            // Split calculations
-            const dadSpent = expenses.filter(i => i.budget === 'Dad').reduce((sum, i) => sum + (i.total || 0), 0);
-            const bonusSpent = expenses.filter(i => i.budget === 'Bonus').reduce((sum, i) => sum + (i.total || 0), 0);
+            // Split calculations based on Mom (1.2M) + Dad (200k) = 1.4M cap, overflow -> Bonus
+            const alloc = getBudgetAllocation(expenses);
+            const momSpent = alloc.momSpent;
+            const dadSpent = alloc.dadRaw;
+            const bonusSpent = alloc.bonusSpent;
+
+            // Mom budget card UI updates
+            const momLimit = BUDGET_LIMITS.Mom || 1200000;
+            const momPct = Math.min((momSpent / momLimit) * 100, 100);
+            document.getElementById('kpiMomLimitLabel').textContent = `Limit: ${formatBaht(momLimit)}`;
+            document.getElementById('kpiMomSpent').textContent = formatBaht(momSpent);
+            document.getElementById('kpiMomPercentBadge').textContent = `${(momSpent / momLimit * 100).toFixed(1)}%`;
+            document.getElementById('kpiMomProgressFill').style.width = `${momPct}%`;
+            document.getElementById('kpiMomRemaining').textContent = `Rem: ${formatBaht(Math.max(momLimit - momSpent, 0))}`;
+            if (momSpent > momLimit) {
+                document.getElementById('kpiMomProgressFill').style.backgroundColor = 'var(--danger)';
+                document.getElementById('kpiMomPercentBadge').style.backgroundColor = 'var(--danger-glow)';
+                document.getElementById('kpiMomPercentBadge').style.color = 'var(--danger)';
+            } else {
+                document.getElementById('kpiMomProgressFill').style.backgroundColor = 'var(--mom)';
+                document.getElementById('kpiMomPercentBadge').style.backgroundColor = 'var(--mom-glow)';
+                document.getElementById('kpiMomPercentBadge').style.color = 'var(--mom)';
+            }
 
             // Dad budget card UI updates
-            const dadPct = Math.min((dadSpent / BUDGET_LIMITS.Dad) * 100, 100);
-            document.getElementById('kpiDadLimitLabel').textContent = `Limit: ${formatBaht(BUDGET_LIMITS.Dad)}`;
+            const dadLimit = BUDGET_LIMITS.Dad || 200000;
+            const dadPct = Math.min((dadSpent / dadLimit) * 100, 100);
+            document.getElementById('kpiDadLimitLabel').textContent = `Limit: ${formatBaht(dadLimit)}`;
             document.getElementById('kpiDadSpent').textContent = formatBaht(dadSpent);
-            document.getElementById('kpiDadPercentBadge').textContent = `${(dadSpent / BUDGET_LIMITS.Dad * 100).toFixed(1)}%`;
+            document.getElementById('kpiDadPercentBadge').textContent = `${(dadSpent / dadLimit * 100).toFixed(1)}%`;
             document.getElementById('kpiDadProgressFill').style.width = `${dadPct}%`;
-            document.getElementById('kpiDadRemaining').textContent = `Rem: ${formatBaht(Math.max(BUDGET_LIMITS.Dad - dadSpent, 0))}`;
-            if (dadSpent > BUDGET_LIMITS.Dad) {
+            document.getElementById('kpiDadRemaining').textContent = dadSpent > dadLimit
+                ? `เกิน: ${formatBaht(dadSpent - dadLimit)}`
+                : `Rem: ${formatBaht(Math.max(dadLimit - dadSpent, 0))}`;
+            if (dadSpent > dadLimit) {
                 document.getElementById('kpiDadProgressFill').style.backgroundColor = 'var(--danger)';
                 document.getElementById('kpiDadPercentBadge').style.backgroundColor = 'var(--danger-glow)';
                 document.getElementById('kpiDadPercentBadge').style.color = 'var(--danger)';
@@ -2938,18 +3042,30 @@
                 document.getElementById('kpiDadPercentBadge').style.color = 'var(--dad)';
             }
 
-            // Bonus budget card UI updates
-            const bonusPct = Math.min((bonusSpent / BUDGET_LIMITS.Bonus) * 100, 100);
-            document.getElementById('kpiBonusLimitLabel').textContent = `Limit: ${formatBaht(BUDGET_LIMITS.Bonus)}`;
+            // Bonus budget card UI updates (Overflow > 1,400,000)
+            const bonusLimit = BUDGET_LIMITS.Bonus || 0;
+            const parentCap = alloc.parentCap;
             document.getElementById('kpiBonusSpent').textContent = formatBaht(bonusSpent);
-            document.getElementById('kpiBonusPercentBadge').textContent = `${(bonusSpent / BUDGET_LIMITS.Bonus * 100).toFixed(1)}%`;
-            document.getElementById('kpiBonusProgressFill').style.width = `${bonusPct}%`;
-            document.getElementById('kpiBonusRemaining').textContent = `Rem: ${formatBaht(Math.max(BUDGET_LIMITS.Bonus - bonusSpent, 0))}`;
-            if (bonusSpent > BUDGET_LIMITS.Bonus) {
-                document.getElementById('kpiBonusProgressFill').style.backgroundColor = 'var(--danger)';
-                document.getElementById('kpiBonusPercentBadge').style.backgroundColor = 'var(--danger-glow)';
-                document.getElementById('kpiBonusPercentBadge').style.color = 'var(--danger)';
+            document.getElementById('kpiBonusLimitLabel').textContent = bonusLimit > 0
+                ? `Limit: ${formatBaht(bonusLimit)}`
+                : `Base Cap: ${formatBaht(parentCap)}`;
+
+            if (bonusSpent > 0) {
+                const bonusPct = bonusLimit > 0 ? Math.min((bonusSpent / bonusLimit) * 100, 100) : 100;
+                document.getElementById('kpiBonusPercentBadge').textContent = bonusLimit > 0
+                    ? `${(bonusSpent / bonusLimit * 100).toFixed(1)}%`
+                    : `เกิน 1.4M`;
+                document.getElementById('kpiBonusProgressFill').style.width = `${bonusPct}%`;
+                document.getElementById('kpiBonusRemaining').textContent = bonusLimit > 0
+                    ? `Rem: ${formatBaht(Math.max(bonusLimit - bonusSpent, 0))}`
+                    : `ปรับเป็น Bonus แล้ว`;
+                document.getElementById('kpiBonusProgressFill').style.backgroundColor = 'var(--bonus)';
+                document.getElementById('kpiBonusPercentBadge').style.backgroundColor = 'var(--bonus-glow)';
+                document.getElementById('kpiBonusPercentBadge').style.color = 'var(--bonus)';
             } else {
+                document.getElementById('kpiBonusPercentBadge').textContent = `0%`;
+                document.getElementById('kpiBonusProgressFill').style.width = `0%`;
+                document.getElementById('kpiBonusRemaining').textContent = `เหลือในงบหลัก ${formatBaht(Math.max(parentCap - alloc.totalSpent, 0))}`;
                 document.getElementById('kpiBonusProgressFill').style.backgroundColor = 'var(--bonus)';
                 document.getElementById('kpiBonusPercentBadge').style.backgroundColor = 'var(--bonus-glow)';
                 document.getElementById('kpiBonusPercentBadge').style.color = 'var(--bonus)';
@@ -3431,18 +3547,20 @@
                 if (startStrVal && item.date && item.date < startStrVal) return acc;
                 if (endStrVal && item.date && item.date > endStrVal) return acc;
 
+                if (item.budget === 'Mom') acc.Mom += (item.total || 0);
                 if (item.budget === 'Bonus') acc.Bonus += (item.total || 0);
                 if (item.budget === 'Dad') acc.Dad += (item.total || 0);
                 return acc;
-            }, { Bonus: 0, Dad: 0 });
+            }, { Mom: 0, Bonus: 0, Dad: 0 });
 
+            const mBudgetSum = lBudgetSum.Mom;
             const bBudgetSum = lBudgetSum.Bonus;
             const dBudgetSum = lBudgetSum.Dad;
 
             // Highlight selected budget, fade non-selected
             const selectedBudget = document.getElementById('filterBudget').value;
-            const budgetColors = ['Bonus', 'Dad'].map((b, idx) => {
-                const defaultColors = ['#3b82f6', '#f59e0b'];
+            const budgetColors = ['Mom', 'Dad', 'Bonus'].map((b, idx) => {
+                const defaultColors = ['#ff2d55', '#34c759', '#af52de'];
                 const color = defaultColors[idx];
                 if (!selectedBudget) return color;
                 return b === selectedBudget ? color : (isLight ? 'rgba(148, 163, 184, 0.2)' : 'rgba(71, 85, 105, 0.15)');
@@ -3453,9 +3571,9 @@
             budgetSplitChartObj = new Chart(budgetSplitCtx, {
                 type: 'doughnut',
                 data: {
-                    labels: ['Bonus', 'Dad'],
+                    labels: ['Mom', 'Dad', 'Bonus'],
                     datasets: [{
-                        data: [bBudgetSum, dBudgetSum],
+                        data: [mBudgetSum, dBudgetSum, bBudgetSum],
                         backgroundColor: budgetColors,
                         borderColor: donutBorderColor,
                         borderWidth: 2
@@ -3742,9 +3860,11 @@
             }
             badgesDiv.innerHTML += typeBadge;
 
-            const budgetBadge = item.budget === 'Bonus' 
-                ? `<span class="badge badge-budget-bonus">Bonus</span>` 
-                : `<span class="badge badge-budget-dad">Dad</span>`;
+            const budgetBadge = item.budget === 'Mom'
+                ? `<span class="badge badge-budget-mom">Mom</span>`
+                : item.budget === 'Bonus' 
+                    ? `<span class="badge badge-budget-bonus">Bonus</span>` 
+                    : `<span class="badge badge-budget-dad">Dad</span>`;
             badgesDiv.innerHTML += budgetBadge;
 
             const invText = (item.invNo || '').trim();
@@ -3848,23 +3968,46 @@
                 document.getElementById('formPriceUnit').value = 0;
                 document.getElementById('formTotal').value = 0;
                 document.getElementById('formDate').value = new Date().toISOString().split('T')[0];
+
+                const alloc = getBudgetAllocation(expenses);
+                const notice = document.getElementById('autoBonusNotice');
+                if (alloc.totalSpent >= alloc.parentCap) {
+                    document.getElementById('formBudget').value = 'Bonus';
+                    if (notice) notice.style.display = 'block';
+                } else {
+                    document.getElementById('formBudget').value = 'Mom';
+                    if (notice) notice.style.display = 'none';
+                }
             }
         }
 
         function closeModal() {
             modal.classList.remove('active');
             document.getElementById('expenseForm').reset();
+            const notice = document.getElementById('autoBonusNotice');
+            if (notice) notice.style.display = 'none';
         }
 
         document.getElementById('addExpenseBtn').addEventListener('click', () => openModal(false));
         document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
         document.getElementById('formCancelBtn').addEventListener('click', closeModal);
         
-        // Auto calculation inside form
+        // Auto calculation inside form + auto-switch to Bonus if total exceeds 1,400,000
         function calcFormTotal() {
             const qty = parseFloat(document.getElementById('formQty').value) || 0;
             const price = parseFloat(document.getElementById('formPriceUnit').value) || 0;
-            document.getElementById('formTotal').value = (qty * price).toFixed(2);
+            const rowTotal = qty * price;
+            document.getElementById('formTotal').value = rowTotal.toFixed(2);
+
+            const isNew = !document.getElementById('formRowId').value;
+            if (isNew) {
+                const alloc = getBudgetAllocation(expenses);
+                const notice = document.getElementById('autoBonusNotice');
+                if (alloc.totalSpent + rowTotal > alloc.parentCap) {
+                    document.getElementById('formBudget').value = 'Bonus';
+                    if (notice) notice.style.display = 'block';
+                }
+            }
         }
 
         document.getElementById('formQty').addEventListener('input', calcFormTotal);
@@ -4108,7 +4251,7 @@
                 const finalCats = categories.length ? categories : ['งานฉาบผนัง', 'งานหลังคา', 'งานเทพื้น'];
                 const finalPics = pics.length ? pics : ['79 วัสดุก่อสร้าง', 'TP วัสดุ'];
                 const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'];
-                const finalBudgets = ['Bonus', 'Dad'];
+                const finalBudgets = ['Mom', 'Dad', 'Bonus'];
 
                 const headers = [
                     [
@@ -4124,7 +4267,7 @@
                         'ราคาต่อหน่วย (Price/Unit) *', 
                         'รวมเป็นเงินทั้งสิ้น (Total)',
                         'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
-                        'งบประมาณ (Budget: Bonus/Dad) *', 
+                        'งบประมาณ (Budget: Mom/Dad/Bonus) *', 
                         'เลขที่ใบเสร็จ (Inv No.)',
                         'คำสั่ง (Action: เว้นว่าง=บันทึก, DELETE=ลบ)'
                     ],
@@ -4204,7 +4347,7 @@
                     },
                     {
                         sqref: 'M2:M1000', // Budget is column M
-                        formulae: [`Lists!\$E\$2:\$E\$3`],
+                        formulae: [`Lists!\$E\$2:\$E\$${finalBudgets.length + 1}`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false
@@ -4331,6 +4474,8 @@
 
                         const parsedExpenses = [];
                         const uploadedIds = new Set();
+                        let runningTotalForImport = expenses.reduce((s, x) => s + (x.total || 0), 0);
+                        const importParentCap = (BUDGET_LIMITS.Mom || 1200000) + (BUDGET_LIMITS.Dad || 200000);
                         
                         for (let i = 0; i < dataRows.length; i++) {
                             const row = dataRows[i];
@@ -4398,12 +4543,16 @@
                             budgetVal = budgetVal.toString().trim().toLowerCase();
                             if (budgetVal.includes('dad') || budgetVal.includes('พ่อ')) {
                                 budgetVal = 'Dad';
+                            } else if (budgetVal.includes('mom') || budgetVal.includes('แม่')) {
+                                budgetVal = 'Mom';
                             } else {
                                 budgetVal = 'Bonus';
                             }
 
                             // ID check / assign
+                            let isNewRow = false;
                             if (!idVal) {
+                                isNewRow = true;
                                 let newId = 'A' + (nextNum++).toString().padStart(3, '0');
                                 while (expenses.some(x => x.id === newId) || uploadedIds.has(newId)) {
                                     newId = 'A' + (nextNum++).toString().padStart(3, '0');
@@ -4414,10 +4563,17 @@
                                     showToast(`พบรหัสรายการซ้ำในไฟล์ Excel: ${idVal}`, "error");
                                     return;
                                 }
+                                isNewRow = !expenses.some(x => x.id === idVal);
                             }
                             uploadedIds.add(idVal);
 
                             const total = parseFloat((qtyVal * priceVal).toFixed(2));
+                            if (isNewRow) {
+                                runningTotalForImport += total;
+                                if (runningTotalForImport > importParentCap) {
+                                    budgetVal = 'Bonus';
+                                }
+                            }
 
                             parsedExpenses.push({
                                 id: idVal,
@@ -4500,9 +4656,11 @@
                         ? `<span style="background: rgba(255, 149, 0, 0.15); color: #ff9500; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✏️ แก้ไขเดิม</span>`
                         : `<span style="background: rgba(52, 199, 89, 0.15); color: #34c759; padding: 2px 8px; border-radius: 980px; font-weight: 600; font-size: 11px; white-space: nowrap;">✨ เพิ่มใหม่</span>`;
 
-                const budgetBadge = item.budget === 'Dad'
-                    ? `<span style="background: var(--dad-glow); color: var(--dad); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Dad</span>`
-                    : `<span style="background: var(--bonus-glow); color: var(--bonus); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Bonus</span>`;
+                const budgetBadge = item.budget === 'Mom'
+                    ? `<span style="background: var(--mom-glow); color: var(--mom); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Mom</span>`
+                    : item.budget === 'Dad'
+                        ? `<span style="background: var(--dad-glow); color: var(--dad); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Dad</span>`
+                        : `<span style="background: var(--bonus-glow); color: var(--bonus); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;">Bonus</span>`;
 
                 const rowStyle = isDelete
                     ? `border-bottom: 1px solid var(--panel-border); background: rgba(255, 59, 48, 0.05); opacity: 0.85;`
@@ -4578,9 +4736,11 @@
 
         // Copy summary in LINE friendly format
         window.copyLineSummary = function() {
-            const total = filteredExpenses.reduce((sum, item) => sum + (item.total || 0), 0);
-            const dadSpent = filteredExpenses.filter(i => i.budget === 'Dad').reduce((sum, i) => sum + (i.total || 0), 0);
-            const bonusSpent = filteredExpenses.filter(i => i.budget === 'Bonus').reduce((sum, i) => sum + (i.total || 0), 0);
+            const alloc = getBudgetAllocation(filteredExpenses);
+            const total = alloc.totalSpent;
+            const dadSpent = alloc.dadRaw;
+            const momSpent = alloc.momSpent;
+            const bonusSpent = alloc.bonusSpent;
 
             // Group by location
             const locationsMap = {};
@@ -4649,21 +4809,21 @@
                 locsText += `${emoji} ${displayName}: ฿${formattedVal}\n`;
             });
 
-            const limitDad = BUDGET_LIMITS.Dad;
-            const limitBonus = BUDGET_LIMITS.Bonus;
-            const limitTotal = limitDad + limitBonus;
+            const limitMom = BUDGET_LIMITS.Mom || 1200000;
+            const limitDad = BUDGET_LIMITS.Dad || 200000;
+            const limitTotal = limitMom + limitDad;
 
+            const remainingMom = limitMom - momSpent;
             const remainingDad = limitDad - dadSpent;
-            const remainingBonus = limitBonus - bonusSpent;
             const remainingTotal = limitTotal - total;
 
             const formatVal = (v) => Number(v).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
             // Helper to format remaining/over budget line
-            const getStatusLine = (remaining, isIndented = false) => {
+            const getStatusLine = (remaining, isIndented = false, overLabel = 'เกินงบ') => {
                 const prefix = isIndented ? '   └ ' : '';
                 if (remaining < 0) {
-                    return `${prefix}🚨 เกินงบ: ฿${formatVal(Math.abs(remaining))}`;
+                    return `${prefix}🚨 ${overLabel}: ฿${formatVal(Math.abs(remaining))}`;
                 } else {
                     return `${prefix}✅ คงเหลือ: ฿${formatVal(remaining)}`;
                 }
@@ -4672,11 +4832,12 @@
             const summaryText = `⛺ สรุปงบประมาณลานกางเต็นท์\n` +
                 `━━━━━━━━━━━━━━━━━━\n` +
                 `💰 ยอดใช้จ่ายรวม: ฿${formatVal(total)} / ฿${formatVal(limitTotal)}\n` +
-                `${getStatusLine(remainingTotal, true)}\n\n` +
-                `🔵 งบโบนัส: ฿${formatVal(bonusSpent)} / ฿${formatVal(limitBonus)}\n` +
-                `${getStatusLine(remainingBonus, true)}\n\n` +
+                `${getStatusLine(remainingTotal, true, 'เกินงบหลัก (เข้าโบนัส)')}\n\n` +
+                `🩷 งบแม่: ฿${formatVal(momSpent)} / ฿${formatVal(limitMom)}\n` +
+                `${getStatusLine(remainingMom, true)}\n\n` +
                 `🟡 งบพ่อ: ฿${formatVal(dadSpent)} / ฿${formatVal(limitDad)}\n` +
                 `${getStatusLine(remainingDad, true)}\n\n` +
+                `🔵 งบโบนัส (ส่วนเกิน 1.4M): ฿${formatVal(bonusSpent)}\n\n` +
                 `━━━━━━━━━━━━━━━━━━\n` +
                 `แยกตามงานแต่ละส่วน:\n` +
                 locsText.trim();
@@ -4742,7 +4903,7 @@
                 const finalCats = categories.length ? categories : ['งานฉาบผนัง', 'งานหลังคา', 'งานเทพื้น'];
                 const finalPics = pics.length ? pics : ['79 วัสดุก่อสร้าง', 'TP วัสดุ'];
                 const finalTypes = ['ค่าวัสดุ/อุปกรณ์', 'ค่าแรง', 'ค่าขนส่ง', 'ค่าบริการ'];
-                const finalBudgets = ['Bonus', 'Dad'];
+                const finalBudgets = ['Mom', 'Dad', 'Bonus'];
 
                 const headers = [
                     [
@@ -4758,7 +4919,7 @@
                         'ราคาต่อหน่วย (Price/Unit) *', 
                         'รวมเป็นเงินทั้งสิ้น (Total)',
                         'ประเภทค่าใช้จ่าย (Type: ค่าวัสดุ/ค่าแรง/ค่าขนส่ง/ค่าบริการ) *', 
-                        'งบประมาณ (Budget: Bonus/Dad) *', 
+                        'งบประมาณ (Budget: Mom/Dad/Bonus) *', 
                         'เลขที่ใบเสร็จ (Inv No.)',
                         'คำสั่ง (Action: เว้นว่าง=บันทึก, DELETE=ลบ)'
                     ]
@@ -4862,7 +5023,7 @@
                     },
                     {
                         sqref: `M2:M${headers.length + 100}`,
-                        formulae: [`Lists!\$E\$2:\$E\$3`],
+                        formulae: [`Lists!\$E\$2:\$E\$${finalBudgets.length + 1}`],
                         type: 'list',
                         showDropDown: true,
                         showErrorMessage: false

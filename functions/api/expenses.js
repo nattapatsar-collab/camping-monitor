@@ -13,10 +13,15 @@ export async function onRequestGet(context) {
         await db.prepare(`
             CREATE TABLE IF NOT EXISTS location_budgets (
                 location TEXT PRIMARY KEY,
-                dad_budget REAL NOT NULL DEFAULT 0,
+                dad_budget REAL NOT NULL DEFAULT 200000,
+                mom_budget REAL NOT NULL DEFAULT 1200000,
                 bonus_budget REAL NOT NULL DEFAULT 0
             )
         `).run();
+
+        try {
+            await db.prepare(`ALTER TABLE location_budgets ADD COLUMN mom_budget REAL NOT NULL DEFAULT 1200000`).run();
+        } catch (e) {}
 
         // Ensure receipts table exists
         await db.prepare(`
@@ -31,8 +36,8 @@ export async function onRequestGet(context) {
         if (url.searchParams.get("type") === "budgets") {
             try {
                 await db.prepare(`
-                    INSERT INTO location_budgets (location, dad_budget, bonus_budget)
-                    VALUES ('__overall__', 100000, 500000)
+                    INSERT INTO location_budgets (location, dad_budget, mom_budget, bonus_budget)
+                    VALUES ('__overall__', 200000, 1200000, 0)
                     ON CONFLICT(location) DO NOTHING
                 `).run();
             } catch (e) {}
@@ -222,18 +227,24 @@ export async function onRequestPost(context) {
                 });
             }
 
+            try {
+                await db.prepare(`ALTER TABLE location_budgets ADD COLUMN mom_budget REAL NOT NULL DEFAULT 1200000`).run();
+            } catch (e) {}
+
             const statements = [];
             for (const b of budgets) {
                 statements.push(
                     db.prepare(
-                        `INSERT INTO location_budgets (location, dad_budget, bonus_budget) 
-                         VALUES (?, ?, ?)
+                        `INSERT INTO location_budgets (location, dad_budget, mom_budget, bonus_budget) 
+                         VALUES (?, ?, ?, ?)
                          ON CONFLICT(location) DO UPDATE SET 
                             dad_budget = excluded.dad_budget,
+                            mom_budget = excluded.mom_budget,
                             bonus_budget = excluded.bonus_budget`
                     ).bind(
                         b.location,
                         parseFloat(b.dad_budget) || 0,
+                        parseFloat(b.mom_budget) || 0,
                         parseFloat(b.bonus_budget) || 0
                     )
                 );
